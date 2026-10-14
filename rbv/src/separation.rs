@@ -33,7 +33,7 @@ use rustybara::{
     objects::{ObjectKind, PageObject, PathPoint},
     outline::{GlyphVerb, PositionedGlyph},
 };
-use rustybara_icc::{profiles, ColorTransform, RenderingIntent};
+use rustybara_icc::{ColorTransform, RenderingIntent, profiles};
 
 // ── Process ink tints (sRGB) ──────────────────────────────────────────────────
 // Approximate "printing ink on white stock" appearance.
@@ -71,7 +71,7 @@ pub fn build_icc_transform() -> Option<ColorTransform> {
 
 /// Locate a valid RGB ICC profile from the OS color management directories.
 fn find_system_srgb() -> Option<rustybara_icc::profiles::IccProfile> {
-    use rustybara_icc::{profiles::IccProfile, ColorSpaceKind};
+    use rustybara_icc::{ColorSpaceKind, profiles::IccProfile};
 
     #[cfg(target_os = "windows")]
     let candidates: &[&str] = &[
@@ -271,8 +271,22 @@ fn pdf_bbox_to_img_rect(
     img_h: u32,
 ) -> skia_safe::Rect {
     // In PDF space bbox.top() > bbox.y; in image space that's a smaller Y value.
-    let tl = pdf_pt_to_img(obj.bbox.x, obj.bbox.top(), media_box, scale_x, scale_y, img_h);
-    let br = pdf_pt_to_img(obj.bbox.right(), obj.bbox.y, media_box, scale_x, scale_y, img_h);
+    let tl = pdf_pt_to_img(
+        obj.bbox.x,
+        obj.bbox.top(),
+        media_box,
+        scale_x,
+        scale_y,
+        img_h,
+    );
+    let br = pdf_pt_to_img(
+        obj.bbox.right(),
+        obj.bbox.y,
+        media_box,
+        scale_x,
+        scale_y,
+        img_h,
+    );
     skia_safe::Rect::from_ltrb(tl.x, tl.y, br.x, br.y)
 }
 
@@ -307,7 +321,11 @@ fn make_plate_surface(img_w: u32, img_h: u32) -> skia_safe::Surface {
 /// Read a `RGBA8888 Unpremul` Skia CPU surface back into a `DynamicImage`.
 ///
 /// Panics only if the surface has zero pixels (should never occur in practice).
-fn surface_to_dynamic_image(surface: &mut skia_safe::Surface, img_w: u32, img_h: u32) -> DynamicImage {
+fn surface_to_dynamic_image(
+    surface: &mut skia_safe::Surface,
+    img_w: u32,
+    img_h: u32,
+) -> DynamicImage {
     if let Some(pixmap) = surface.peek_pixels() {
         if let Some(bytes) = pixmap.bytes() {
             if let Some(img) = RgbaImage::from_raw(img_w, img_h, bytes.to_vec()) {
@@ -316,7 +334,11 @@ fn surface_to_dynamic_image(surface: &mut skia_safe::Surface, img_w: u32, img_h:
         }
     }
     // Should never be reached for a CPU raster surface.
-    DynamicImage::ImageRgba8(RgbaImage::from_pixel(img_w, img_h, Rgba([255, 255, 255, 255])))
+    DynamicImage::ImageRgba8(RgbaImage::from_pixel(
+        img_w,
+        img_h,
+        Rgba([255, 255, 255, 255]),
+    ))
 }
 
 /// Extract CMYK channel density directly from a color value.
@@ -330,10 +352,10 @@ fn channel_density_from_color(
 ) -> Option<f64> {
     let [c, m, y, k] = to_cmyk(color, transform)?;
     let density = match channel {
-        PlateChannel::Cyan    => c,
+        PlateChannel::Cyan => c,
         PlateChannel::Magenta => m,
-        PlateChannel::Yellow  => y,
-        PlateChannel::Black   => k,
+        PlateChannel::Yellow => y,
+        PlateChannel::Black => k,
     };
     Some(density.clamp(0.0, 1.0))
 }
@@ -402,7 +424,10 @@ fn draw_vector_on_plate(
             if let Some(d) = fill_density {
                 fill_paint.set_color(density_to_skia_color(d, tinted, tint));
                 let mut drew_glyphs = false;
-                for glyph in glyph_outlines.iter().filter(|g| glyph_in_bbox(g, &obj.bbox)) {
+                for glyph in glyph_outlines
+                    .iter()
+                    .filter(|g| glyph_in_bbox(g, &obj.bbox))
+                {
                     if let Some(p) = build_glyph_path(glyph, media_box, scale_x, scale_y, img_h) {
                         canvas.draw_path(&p, &fill_paint);
                         drew_glyphs = true;
@@ -482,9 +507,13 @@ pub fn render_cmyk_plate(
             // preserving paint order with the surrounding vector objects.
             if let (Some(src), Some(t)) = (page_image, transform) {
                 let px0 = (((obj.bbox.x - media_box.x) * scale_x) as i64).max(0) as u32;
-                let py0 = ((img_h as f64 - (obj.bbox.y - media_box.y + obj.bbox.height) * scale_y) as i64).max(0) as u32;
-                let px1 = (((obj.bbox.x - media_box.x + obj.bbox.width) * scale_x) as i64).min(img_w as i64) as u32;
-                let py1 = ((img_h as f64 - (obj.bbox.y - media_box.y) * scale_y) as i64).min(img_h as i64) as u32;
+                let py0 = ((img_h as f64 - (obj.bbox.y - media_box.y + obj.bbox.height) * scale_y)
+                    as i64)
+                    .max(0) as u32;
+                let px1 = (((obj.bbox.x - media_box.x + obj.bbox.width) * scale_x) as i64)
+                    .min(img_w as i64) as u32;
+                let py1 = ((img_h as f64 - (obj.bbox.y - media_box.y) * scale_y) as i64)
+                    .min(img_h as i64) as u32;
 
                 if px0 < px1 && py0 < py1 {
                     let rw = (px1 - px0) as usize;
@@ -529,10 +558,14 @@ pub fn render_cmyk_plate(
                         None,
                     );
                     let data = skia_safe::Data::new_copy(&rgba_buf);
-                    if let Some(sk_img) = skia_safe::images::raster_from_data(&img_info, data, rw * 4) {
+                    if let Some(sk_img) =
+                        skia_safe::images::raster_from_data(&img_info, data, rw * 4)
+                    {
                         let dst = skia_safe::Rect::from_xywh(
-                            px0 as f32, py0 as f32,
-                            (px1 - px0) as f32, (py1 - py0) as f32,
+                            px0 as f32,
+                            py0 as f32,
+                            (px1 - px0) as f32,
+                            (py1 - py0) as f32,
                         );
                         surface.canvas().draw_image_rect(
                             &sk_img,
@@ -549,9 +582,13 @@ pub fn render_cmyk_plate(
         // For vector objects, compute fill/stroke densities independently so
         // that FillStroke objects with different fill and stroke colors are
         // handled correctly (e.g. DeviceCMYK fill ≠ stroke on the same object).
-        let fill_density = obj.fill_color.as_ref()
+        let fill_density = obj
+            .fill_color
+            .as_ref()
             .and_then(|c| channel_density_from_color(c, channel, transform));
-        let stroke_density = obj.stroke_color.as_ref()
+        let stroke_density = obj
+            .stroke_color
+            .as_ref()
             .and_then(|c| channel_density_from_color(c, channel, transform));
 
         if fill_density.is_none() && stroke_density.is_none() {
@@ -806,7 +843,17 @@ mod tests {
     #[test]
     fn cmyk_plate_dimensions_preserved() {
         let media = PdfRect::new(0.0, 0.0, 612.0, 792.0);
-        let plate = render_cmyk_plate(&[], &media, PlateChannel::Cyan, false, None, None, &[], 32, 16);
+        let plate = render_cmyk_plate(
+            &[],
+            &media,
+            PlateChannel::Cyan,
+            false,
+            None,
+            None,
+            &[],
+            32,
+            16,
+        );
         assert_eq!(plate.width(), 32);
         assert_eq!(plate.height(), 16);
     }
@@ -816,7 +863,17 @@ mod tests {
         // DeviceCMYK(0, 0, 0, 1.0) — 100% black. Cyan channel must be 0 → white on plate.
         let media = PdfRect::new(0.0, 0.0, 100.0, 100.0);
         let obj = cmyk_obj(0.0, 0.0, 100.0, 100.0, 0.0, 0.0, 0.0, 1.0);
-        let plate = render_cmyk_plate(&[obj], &media, PlateChannel::Cyan, false, None, None, &[], 10, 10);
+        let plate = render_cmyk_plate(
+            &[obj],
+            &media,
+            PlateChannel::Cyan,
+            false,
+            None,
+            None,
+            &[],
+            10,
+            10,
+        );
         let pixel = plate.get_pixel(5, 5);
         assert_eq!(
             pixel[0], 255,
@@ -829,7 +886,17 @@ mod tests {
     fn cmyk_k_only_object_is_black_on_k_plate() {
         let media = PdfRect::new(0.0, 0.0, 100.0, 100.0);
         let obj = cmyk_obj(0.0, 0.0, 100.0, 100.0, 0.0, 0.0, 0.0, 1.0);
-        let plate = render_cmyk_plate(&[obj], &media, PlateChannel::Black, false, None, None, &[], 10, 10);
+        let plate = render_cmyk_plate(
+            &[obj],
+            &media,
+            PlateChannel::Black,
+            false,
+            None,
+            None,
+            &[],
+            10,
+            10,
+        );
         let pixel = plate.get_pixel(5, 5);
         assert_eq!(
             pixel[0], 0,
@@ -842,7 +909,17 @@ mod tests {
     fn cmyk_pure_cyan_object_has_zero_k() {
         let media = PdfRect::new(0.0, 0.0, 100.0, 100.0);
         let obj = cmyk_obj(0.0, 0.0, 100.0, 100.0, 1.0, 0.0, 0.0, 0.0);
-        let plate = render_cmyk_plate(&[obj], &media, PlateChannel::Black, false, None, None, &[], 10, 10);
+        let plate = render_cmyk_plate(
+            &[obj],
+            &media,
+            PlateChannel::Black,
+            false,
+            None,
+            None,
+            &[],
+            10,
+            10,
+        );
         let pixel = plate.get_pixel(5, 5);
         assert_eq!(
             pixel[0], 255,
@@ -881,7 +958,17 @@ mod tests {
             10,
             10,
         );
-        let k_plate = render_cmyk_plate(&[obj], &media, PlateChannel::Black, false, None, None, &[], 10, 10);
+        let k_plate = render_cmyk_plate(
+            &[obj],
+            &media,
+            PlateChannel::Black,
+            false,
+            None,
+            None,
+            &[],
+            10,
+            10,
+        );
         // Cyan plate: DeviceGray black → no cyan → white
         assert_eq!(
             cyan_plate.get_pixel(5, 5)[0],

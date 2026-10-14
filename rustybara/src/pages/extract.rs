@@ -1,5 +1,5 @@
-use std::collections::HashSet;
 use lopdf::{Document, Object, ObjectId};
+use std::collections::HashSet;
 
 /// Extracts a subset of pages (0-indexed) from `src` into a new `Document`.
 ///
@@ -13,7 +13,8 @@ use lopdf::{Document, Object, ObjectId};
 /// Returns an error if `page_nums` contains no valid indices.
 pub fn extract_pages(src: &Document, page_nums: &[u32]) -> crate::Result<Document> {
     let all_pages = src.get_pages(); // BTreeMap<u32 (1-indexed), ObjectId>
-    let keep_ids: HashSet<ObjectId> = page_nums.iter()
+    let keep_ids: HashSet<ObjectId> = page_nums
+        .iter()
         .filter_map(|&n| all_pages.get(&(n + 1)).copied())
         .collect();
 

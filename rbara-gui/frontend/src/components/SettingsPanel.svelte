@@ -114,7 +114,7 @@
 
   const dpiPresets    = [72, 150, 300, 600]
   const formatOptions = ['jpg', 'png', 'webp', 'tiff']
-  const intentOptions = ['RelativeColorimetric', 'Perceptual', 'Saturation', 'AbsoluteColorimetric']
+  const intentOptions = ['ObjectDefined', 'RelativeColorimetric', 'Perceptual', 'Saturation', 'AbsoluteColorimetric']
   const layoutOptions = [
     { value: null,       label: 'Auto (window width)' },
     { value: 'wide',     label: 'Wide' },

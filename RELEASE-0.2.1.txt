@@ -1,0 +1,17 @@
+RustyBara 0.2.1 - color fidelity engine update
+
+Selective RGB-to-CMYK conversion preserves existing CMYK and spot artwork.
+Adds object-defined rendering intent, explicit black-point-compensation policy,
+and type 6/7 RGB patch-mesh conversion without changing mesh coordinates.
+Direct CMYK JPEG rasterization avoids the intermediate RGB JPEG round trip.
+The CLI exposes a versioned capabilities contract required by Bender Prep 0.4.1.
+The GUI exposes object-defined intent, BPC and direct CMYK JPEG export controls.
+
+Direct CMYK rasterization requires Ghostscript and operator-selected RGB/CMYK
+profiles. Profiles are not inferred from the approved QA fixture. Unsupported
+conversions fail instead of silently using the older conversion behavior.
+
+Windows engine regression acceptance: JSM 90.52% / 86.34%, with visual approval;
+Atro/Stifel/Wise/Smith geometry and color regression checks passed. This is not
+a claim of universal PitStop equivalence. Native Mac packaging and operator
+smoke testing remain pending until the Mac release command completes.

@@ -13,8 +13,8 @@ use rustybara::{
     pages::PageBoxes,
 };
 use skia_safe::{
-    gpu::{self, backend_render_targets, gl::FramebufferInfo, DirectContext, SurfaceOrigin},
     AlphaType, ColorType, Data, ImageInfo,
+    gpu::{self, DirectContext, SurfaceOrigin, backend_render_targets, gl::FramebufferInfo},
 };
 
 type WindowSurfaceType = GlWindowSurface<WindowSurface>;

@@ -86,7 +86,12 @@ mod tests {
 
     fn cmyk_fill_object(c: f64, m: f64, y: f64, k: f64) -> PageObject {
         PageObject {
-            bbox: Rect { x: 0.0, y: 0.0, width: 10.0, height: 10.0 },
+            bbox: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            },
             ctm: Matrix::identity(),
             kind: ObjectKind::Fill,
             fill_color: Some(PdfColor::DeviceCmyk(c, m, y, k)),
@@ -99,10 +104,18 @@ mod tests {
 
     fn spot_fill_object(name: &str, tint: f64) -> PageObject {
         PageObject {
-            bbox: Rect { x: 0.0, y: 0.0, width: 10.0, height: 10.0 },
+            bbox: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            },
             ctm: Matrix::identity(),
             kind: ObjectKind::Fill,
-            fill_color: Some(PdfColor::Separation { name: name.to_string(), tint }),
+            fill_color: Some(PdfColor::Separation {
+                name: name.to_string(),
+                tint,
+            }),
             stroke_color: None,
             stroke_width: 0.0,
             overprint: OverprintState::default(),
@@ -112,7 +125,12 @@ mod tests {
 
     fn image_object() -> PageObject {
         PageObject {
-            bbox: Rect { x: 0.0, y: 0.0, width: 10.0, height: 10.0 },
+            bbox: Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0,
+            },
             ctm: Matrix::identity(),
             kind: ObjectKind::Image,
             fill_color: None,

@@ -14,4 +14,4 @@ pub mod font;
 pub mod paths;
 pub mod writer;
 
-pub use paths::{outline_page_text, GlyphVerb, PositionedGlyph};
+pub use paths::{GlyphVerb, PositionedGlyph, outline_page_text};

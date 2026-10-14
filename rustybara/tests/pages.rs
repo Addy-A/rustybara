@@ -96,7 +96,10 @@ fn page_boxes_read_has_media_box() {
     let boxes = PageBoxes::read(&doc, page_id).expect("read page boxes");
 
     // MediaBox should always exist
-    assert!(boxes.media_box.width > 0.0, "MediaBox should have positive width");
+    assert!(
+        boxes.media_box.width > 0.0,
+        "MediaBox should have positive width"
+    );
     assert!(
         boxes.media_box.height > 0.0,
         "MediaBox should have positive height"

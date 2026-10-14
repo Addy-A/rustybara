@@ -1,4 +1,4 @@
-﻿//! PDF page object tree — logical painted objects extracted from content streams.
+//! PDF page object tree — logical painted objects extracted from content streams.
 //!
 //! Provides a structured view of every painted element on a page: filled and stroked
 //! paths, placed images, form XObjects, and text runs — in back-to-front paint order.
@@ -22,7 +22,7 @@ pub mod separation;
 pub mod tree;
 
 pub use hittest::hit_test;
-pub use separation::{filter_by_ink, InkSelector};
+pub use separation::{InkSelector, filter_by_ink};
 pub use tree::{
     CmykChannel, ObjectKind, ObjectTree, OverprintState, PageObject, PathPoint, PdfColor, SubPath,
     build_object_tree,

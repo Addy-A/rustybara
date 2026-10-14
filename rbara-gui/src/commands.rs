@@ -609,7 +609,39 @@ pub async fn export_images(
     output_dir: Option<String>,
     state: State<'_, ProcessingLock>,
     quality: u8,
+    cmyk: Option<bool>,
+    source_profile: Option<String>,
+    destination_profile: Option<String>,
+    rendering_intent: Option<String>,
+    profiles: State<'_, ProfileRegistry>,
 ) -> Result<ActionResult, String> {
+    let export_intent = rustybara::raster::cmyk::parse_intent(
+        rendering_intent
+            .as_deref()
+            .unwrap_or("RelativeColorimetric"),
+    )
+    .map_err(friendly_error)?;
+    let cmyk_profiles = if cmyk.unwrap_or(false) {
+        if format != "jpg" {
+            return Err("Direct CMYK export requires JPEG format".into());
+        }
+        Some((
+            resolve_profile_bytes(
+                source_profile
+                    .as_deref()
+                    .ok_or("Choose an RGB source profile")?,
+                &profiles,
+            )?,
+            resolve_profile_bytes(
+                destination_profile
+                    .as_deref()
+                    .ok_or("Choose a CMYK destination profile")?,
+                &profiles,
+            )?,
+        ))
+    } else {
+        None
+    };
     let fmt = match format.as_str() {
         "png" => OutputFormat::Png,
         "webp" => OutputFormat::WebP,
@@ -634,6 +666,34 @@ pub async fn export_images(
             let pipeline = PdfPipeline::open(&path).map_err(friendly_error)?;
             let page_count = pipeline.page_count() as u32;
 
+            let profile_dir = if cmyk_profiles.is_some() {
+                let dir = output_dir
+                    .as_deref()
+                    .or_else(|| path.parent())
+                    .unwrap_or(std::path::Path::new("."));
+                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+                Some(tempfile::tempdir_in(dir).map_err(|e| e.to_string())?)
+            } else {
+                None
+            };
+            let cmyk_renderer = if let Some((source, destination)) = &cmyk_profiles {
+                let root = profile_dir.as_ref().unwrap().path();
+                let src = root.join("source.icc");
+                let dst = root.join("destination.icc");
+                std::fs::write(&src, source.as_ref()).map_err(|e| e.to_string())?;
+                std::fs::write(&dst, destination.as_ref()).map_err(|e| e.to_string())?;
+                Some(rustybara::raster::cmyk::CmykRenderOptions {
+                    ghostscript: rustybara::raster::cmyk::discover_cmyk_renderer()
+                        .map_err(friendly_error)?,
+                    source_rgb: src,
+                    destination_cmyk: dst,
+                    intent: export_intent,
+                    black_point_compensation: true,
+                })
+            } else {
+                None
+            };
+
             for page in 0..page_count {
                 let base = output_path(&path, &output_dir, Some(fmt.extension()), false);
                 let out = if page_count > 1 {
@@ -642,9 +702,15 @@ pub async fn export_images(
                 } else {
                     base
                 };
-                pipeline
-                    .save_page_image(page, &out, &fmt, &config, quality)
-                    .map_err(friendly_error)?;
+                if let Some(renderer) = &cmyk_renderer {
+                    renderer
+                        .render_jpeg(&path, page, &out, &config, quality)
+                        .map_err(friendly_error)?;
+                } else {
+                    pipeline
+                        .save_page_image(page, &out, &fmt, &config, quality)
+                        .map_err(friendly_error)?;
+                }
                 output_paths.push(out.to_string_lossy().into_owned());
                 total_images += 1;
             }
@@ -928,6 +994,7 @@ pub async fn convert_color_space(
     from_profile: String,
     to_profile: String,
     intent: String,
+    black_point_compensation: Option<bool>,
     output_dir: Option<String>,
     overwrite: bool,
     state: State<'_, ProcessingLock>,
@@ -938,7 +1005,10 @@ pub async fn convert_color_space(
     let from_bytes = resolve_profile_bytes(&from_profile, &profiles)?;
     let to_bytes = resolve_profile_bytes(&to_profile, &profiles)?;
     let output_dir = output_dir.map(PathBuf::from);
-    let params = format!("from={from_profile},to={to_profile},intent={intent}");
+    let black_point_compensation = black_point_compensation.unwrap_or(true);
+    let params = format!(
+        "from={from_profile},to={to_profile},intent={intent},black_point_compensation={black_point_compensation}"
+    );
 
     run_blocking_action(&state.0, move || {
         ensure_unique_standard_outputs(&paths, &output_dir, None, overwrite)?;
@@ -951,7 +1021,12 @@ pub async fn convert_color_space(
             let out = output_path(&path, &output_dir, None, overwrite);
             PdfPipeline::open(&path)
                 .and_then(|mut p| {
-                    p.convert_color_space_raw(&from_bytes, &to_bytes, &intent)?;
+                    p.convert_color_space_raw_with_bpc(
+                        &from_bytes,
+                        &to_bytes,
+                        &intent,
+                        black_point_compensation,
+                    )?;
                     p.embed_metadata(&hash, &ts, &[("convert_color_space", &params)])?;
                     p.save_pdf(&out)?;
                     Ok(())

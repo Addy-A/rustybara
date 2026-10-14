@@ -1,4 +1,4 @@
-use rustybara::encode::{save, OutputFormat};
+use rustybara::encode::{OutputFormat, save};
 
 #[test]
 fn encode_jpg_embeds_dpi_in_jfif_header() {

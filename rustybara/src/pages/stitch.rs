@@ -36,7 +36,12 @@ pub fn stitch_pages(src: &Document, spread_width_pts: f64) -> crate::Result<Docu
         .map(|&id| {
             let trim = PageBoxes::read(src, id)
                 .map(|b| *b.trim_or_media())
-                .unwrap_or(crate::geometry::Rect { x: 0.0, y: 0.0, width: 612.0, height: 792.0 });
+                .unwrap_or(crate::geometry::Rect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 612.0,
+                    height: 792.0,
+                });
             Panel {
                 stream_ids: src.get_page_contents(id),
                 resources: src
@@ -85,10 +90,11 @@ pub fn stitch_pages(src: &Document, spread_width_pts: f64) -> crate::Result<Docu
             )
             .into_bytes();
 
-            let s_id = new_doc
-                .add_object(Object::Stream(Stream::new(Dictionary::new(), start)));
-            let e_id = new_doc
-                .add_object(Object::Stream(Stream::new(Dictionary::new(), b"Q\n".to_vec())));
+            let s_id = new_doc.add_object(Object::Stream(Stream::new(Dictionary::new(), start)));
+            let e_id = new_doc.add_object(Object::Stream(Stream::new(
+                Dictionary::new(),
+                b"Q\n".to_vec(),
+            )));
 
             contents.push(Object::Reference(s_id));
             for &oid in &p.stream_ids {
@@ -133,7 +139,13 @@ fn merge_resources(list: &[Option<Object>]) -> Option<Object> {
     let dicts: Vec<&Dictionary> = list
         .iter()
         .filter_map(|o| o.as_ref())
-        .filter_map(|o| if let Object::Dictionary(d) = o { Some(d) } else { None })
+        .filter_map(|o| {
+            if let Object::Dictionary(d) = o {
+                Some(d)
+            } else {
+                None
+            }
+        })
         .collect();
 
     match dicts.len() {
@@ -236,7 +248,11 @@ mod tests {
 
     fn page_trim(doc: &Document, page_id: ObjectId) -> [f32; 4] {
         let dict = doc.get_dictionary(page_id).unwrap();
-        let key = if dict.has(b"TrimBox") { b"TrimBox".as_ref() } else { b"MediaBox" };
+        let key = if dict.has(b"TrimBox") {
+            b"TrimBox".as_ref()
+        } else {
+            b"MediaBox"
+        };
         if let Ok(Object::Array(arr)) = dict.get(key) {
             let v: Vec<f32> = arr
                 .iter()
@@ -276,7 +292,11 @@ mod tests {
         assert_eq!(out.get_pages().len(), 1);
         let (&_, &pid) = out.get_pages().iter().next().unwrap();
         let t = page_trim(&out, pid);
-        assert!((t[2] - 200.0_f32).abs() < 0.5, "spread width should be 200, got {}", t[2]);
+        assert!(
+            (t[2] - 200.0_f32).abs() < 0.5,
+            "spread width should be 200, got {}",
+            t[2]
+        );
         assert!((t[3] - 200.0_f32).abs() < 0.5);
     }
 
@@ -296,7 +316,11 @@ mod tests {
         let doc = make_doc(&[(100.0, 200.0); 5]);
         let out = stitch_pages(&doc, 300.0).unwrap();
         assert_eq!(out.get_pages().len(), 2);
-        let widths: Vec<f32> = out.get_pages().values().map(|&p| page_trim(&out, p)[2]).collect();
+        let widths: Vec<f32> = out
+            .get_pages()
+            .values()
+            .map(|&p| page_trim(&out, p)[2])
+            .collect();
         assert!(widths.iter().any(|&w| (w - 300.0_f32).abs() < 0.5));
         assert!(widths.iter().any(|&w| (w - 200.0_f32).abs() < 0.5));
     }

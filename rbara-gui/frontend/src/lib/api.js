@@ -27,8 +27,8 @@ export async function resizeToBleed(paths, bleedInches, outputDir, overwrite) {
   })
 }
 
-export async function exportImages(paths, format, dpi, quality, outputDir) {
-  return await invoke('export_images', { paths, format, dpi, quality, outputDir })
+export async function exportImages(paths, format, dpi, quality, outputDir, cmyk = false, sourceProfile = null, destinationProfile = null, renderingIntent = 'RelativeColorimetric') {
+  return await invoke('export_images', { paths, format, dpi, quality, outputDir, cmyk, sourceProfile, destinationProfile, renderingIntent })
 }
 
 export async function rotate(paths, degrees, outputDir, overwrite) {
@@ -76,6 +76,7 @@ export async function convertColorSpace(
   intent,
   outputDir,
   overwrite,
+  blackPointCompensation = true,
 ) {
   return await invoke('convert_color_space', {
     paths,
@@ -84,6 +85,7 @@ export async function convertColorSpace(
     intent,
     outputDir,
     overwrite,
+    blackPointCompensation,
   })
 }
 

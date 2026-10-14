@@ -93,7 +93,10 @@ mod tests {
 
     #[test]
     fn output_starts_with_q_and_ends_with_capital_q() {
-        let glyphs = vec![make_glyph(vec![GlyphVerb::MoveTo(0.0, 0.0), GlyphVerb::Close])];
+        let glyphs = vec![make_glyph(vec![
+            GlyphVerb::MoveTo(0.0, 0.0),
+            GlyphVerb::Close,
+        ])];
         let out = glyphs_to_content_stream(&glyphs);
         assert!(out.starts_with("q\n"));
         assert!(out.ends_with("Q\n"));
@@ -128,7 +131,10 @@ mod tests {
         let mut buf = String::new();
         write_glyph_path(&mut buf, &verbs);
         let m_count = buf.matches(" m\n").count();
-        assert_eq!(m_count, 1, "MoveTo must emit exactly one `m` operator, got:\n{buf}");
+        assert_eq!(
+            m_count, 1,
+            "MoveTo must emit exactly one `m` operator, got:\n{buf}"
+        );
     }
 
     #[test]
@@ -169,8 +175,14 @@ mod tests {
         let verbs = vec![GlyphVerb::QuadTo(3.0, 6.0, 6.0, 0.0)];
         let mut buf = String::new();
         write_glyph_path(&mut buf, &verbs);
-        assert!(buf.ends_with(" c\n"), "QuadTo must emit a `c` operator, got:\n{buf}");
-        assert!(!buf.contains(" l\n"), "QuadTo must not emit an `l` operator");
+        assert!(
+            buf.ends_with(" c\n"),
+            "QuadTo must emit a `c` operator, got:\n{buf}"
+        );
+        assert!(
+            !buf.contains(" l\n"),
+            "QuadTo must not emit an `l` operator"
+        );
     }
 
     #[test]

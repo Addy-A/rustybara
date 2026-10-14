@@ -83,7 +83,8 @@ impl PageRenderer for CpuRenderer {
             .render_annotations(config.render_annotations)
             .render_form_data(config.render_form_data);
 
-        Ok(page.render_with_config(&render_cfg)
+        Ok(page
+            .render_with_config(&render_cfg)
             .and_then(|bitmap| bitmap.as_image())?)
     }
 }

@@ -78,7 +78,7 @@ echo "    pdfium build:  chromium/$PDFIUM_CHROMIUM"
 
 # --- 2. Build rbara release --------------------------------------------------
 echo "==> Building rbara (release, $RUST_TARGET)"
-( cd "$REPO_ROOT" && cargo build --release -p rbara --target "$RUST_TARGET" )
+( cd "$REPO_ROOT" && cargo build --release --locked -p rbara --target "$RUST_TARGET" )
 BUILT_BIN="$REPO_ROOT/target/$RUST_TARGET/release/rbara"
 [[ -f "$BUILT_BIN" ]] || { echo "ERROR: $BUILT_BIN missing" >&2; exit 1; }
 
@@ -129,6 +129,11 @@ else
   install_name_tool -add_rpath "@loader_path" \
     "$PAYLOAD_DIR/lib/rbara/rbara-bin" 2>/dev/null || true
 fi
+
+# install_name_tool invalidates existing Mach-O signatures. Re-sign the final
+# payload, not the pre-patched build, so native ARM64 capability checks can run.
+codesign --force --sign - "$PAYLOAD_DIR/lib/rbara/libpdfium.dylib"
+codesign --force --sign - "$PAYLOAD_DIR/lib/rbara/rbara-bin"
 
 # Wrapper — same shape as Linux for consistency.
 cat > "$PAYLOAD_DIR/bin/rbara" <<'WRAPPER'

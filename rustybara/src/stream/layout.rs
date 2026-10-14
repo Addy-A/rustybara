@@ -1,6 +1,6 @@
+use super::filter::operands_to_matrix;
 use crate::geometry::{Matrix, Rect};
 use crate::pages::boxes::object_to_f64;
-use super::filter::operands_to_matrix;
 use lopdf::{Document, Object, ObjectId};
 
 const MAX_BLOCKS: usize = 500;
@@ -107,7 +107,12 @@ pub fn page_layout(doc: &Document, page_id: ObjectId) -> (Vec<[f32; 4]>, Vec<[f3
             }
             "Do" if !op.operands.is_empty() => {
                 if is_image_xobject(doc, page_id, &op.operands[0]) {
-                    let unit = Rect { x: 0.0, y: 0.0, width: 1.0, height: 1.0 };
+                    let unit = Rect {
+                        x: 0.0,
+                        y: 0.0,
+                        width: 1.0,
+                        height: 1.0,
+                    };
                     let r = ctm.transform_rect(&unit);
                     if r.width > 0.5 && r.height > 0.5 {
                         images.push([r.x as f32, r.y as f32, r.width as f32, r.height as f32]);
@@ -137,14 +142,13 @@ fn text_block_from_obj(
     make_text_block(chars, tm, ctm, font_size)
 }
 
-fn make_text_block(
-    chars: usize,
-    tm: &Matrix,
-    ctm: &Matrix,
-    font_size: f64,
-) -> Option<[f32; 4]> {
+fn make_text_block(chars: usize, tm: &Matrix, ctm: &Matrix, font_size: f64) -> Option<[f32; 4]> {
     let scale = tm.a.abs().max(tm.d.abs());
-    let size = if scale > 0.001 { scale * font_size } else { font_size };
+    let size = if scale > 0.001 {
+        scale * font_size
+    } else {
+        font_size
+    };
     let (px, py) = ctm.transform_point(tm.e, tm.f);
     let w = chars as f64 * size * 0.5;
     let h = size * 1.1;

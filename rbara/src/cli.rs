@@ -56,9 +56,14 @@ impl ImageFormat {
 
 #[derive(Clone, Copy, Debug, ValueEnum)]
 pub enum RenderingIntent {
+    ObjectDefined,
+    #[value(alias = "0")]
     Perceptual,
+    #[value(alias = "1")]
     RelativeColorimetric,
+    #[value(alias = "2")]
     Saturation,
+    #[value(alias = "3")]
     AbsoluteColorimetric,
 }
 
@@ -71,6 +76,7 @@ pub enum PanelAxis {
 impl RenderingIntent {
     pub fn as_pipeline_str(self) -> &'static str {
         match self {
+            Self::ObjectDefined => "ObjectDefined",
             Self::Perceptual => "Perceptual",
             Self::RelativeColorimetric => "RelativeColorimetric",
             Self::Saturation => "Saturation",
@@ -81,6 +87,8 @@ impl RenderingIntent {
 
 #[derive(Subcommand, Debug)]
 pub enum Command {
+    /// Print the machine-readable engine feature contract for host applications.
+    Capabilities,
     /// Remove trim marks and crop to the TrimBox.
     Trim {
         #[command(flatten)]
@@ -161,6 +169,21 @@ pub enum Command {
         /// Render interactive form values into exported pages.
         #[arg(long)]
         forms: bool,
+
+        /// Render directly to CMYK JPEG using Ghostscript (never via RGB).
+        #[arg(long, requires_all = ["source_rgb_icc", "cmyk_icc"])]
+        cmyk: bool,
+        #[arg(long, requires = "cmyk")]
+        source_rgb_icc: Option<PathBuf>,
+        #[arg(long, requires = "cmyk")]
+        cmyk_icc: Option<PathBuf>,
+        #[arg(long, requires = "cmyk")]
+        ghostscript: Option<PathBuf>,
+        /// Object-defined honors PDF intents; fixed intents also accept 0..3.
+        #[arg(long, value_enum, default_value_t = RenderingIntent::RelativeColorimetric)]
+        cmyk_intent: RenderingIntent,
+        #[arg(long)]
+        no_black_point_compensation: bool,
     },
 
     /// Extract a page selection into a new PDF.
@@ -242,6 +265,13 @@ pub enum Command {
         /// Destination ICC profile file; requires --from-icc.
         #[arg(long, value_name = "FILE", requires = "from_icc")]
         to_icc: Option<PathBuf>,
+
+        /// Require selective RGB-only conversion; preserve CMYK and named inks.
+        #[arg(long, requires_all = ["from_icc", "to_icc"])]
+        rgb_only: bool,
+        /// Disable black-point compensation for selective RGB-to-CMYK conversion.
+        #[arg(long, requires = "rgb_only")]
+        no_black_point_compensation: bool,
     },
 
     /// Flatten spot colors, optionally through a destination ICC profile.
@@ -270,6 +300,37 @@ pub enum Command {
 mod tests {
     use super::*;
     use clap::Parser;
+    #[test]
+    fn parses_object_defined_and_legacy_numeric_export_intents() {
+        for intent in [
+            "object-defined",
+            "0",
+            "1",
+            "2",
+            "3",
+            "relative-colorimetric",
+        ] {
+            assert!(
+                Cli::try_parse_from(["rbara", "image", "in.pdf", "--cmyk-intent", intent]).is_ok()
+            );
+        }
+        assert!(Cli::try_parse_from(["rbara", "image", "in.pdf", "--cmyk-intent", "4"]).is_err());
+        let cli = Cli::try_parse_from([
+            "rbara",
+            "convert-color-space",
+            "in.pdf",
+            "--intent",
+            "object-defined",
+        ])
+        .unwrap();
+        assert!(matches!(
+            cli.command,
+            Some(Command::ConvertColorSpace {
+                intent: RenderingIntent::ObjectDefined,
+                ..
+            })
+        ));
+    }
 
     #[test]
     fn accepts_legacy_color_remap_name() {
@@ -291,6 +352,47 @@ mod tests {
         .unwrap();
 
         assert!(matches!(cli.command, Some(Command::RemapColor { .. })));
+    }
+
+    #[test]
+    fn bpc_opt_out_requires_explicit_selective_profiles() {
+        assert!(
+            Cli::try_parse_from([
+                "rbara",
+                "convert-color-space",
+                "in.pdf",
+                "--no-black-point-compensation"
+            ])
+            .is_err()
+        );
+        let cli = Cli::try_parse_from([
+            "rbara",
+            "convert-color-space",
+            "in.pdf",
+            "--from-icc",
+            "rgb.icc",
+            "--to-icc",
+            "cmyk.icc",
+            "--rgb-only",
+            "--no-black-point-compensation",
+        ])
+        .unwrap();
+        assert!(matches!(
+            cli.command,
+            Some(Command::ConvertColorSpace {
+                no_black_point_compensation: true,
+                rgb_only: true,
+                ..
+            })
+        ));
+        let cli = Cli::try_parse_from(["rbara", "convert-color-space", "in.pdf"]).unwrap();
+        assert!(matches!(
+            cli.command,
+            Some(Command::ConvertColorSpace {
+                no_black_point_compensation: false,
+                ..
+            })
+        ));
     }
 
     #[test]

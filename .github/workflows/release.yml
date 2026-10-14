@@ -8,6 +8,7 @@ name: release
 #
 # Artifacts produced (one tag → one Release):
 #   rbara-setup-<version>-x64.exe                    (Windows, Inno Setup)
+#   rbara-<version>-windows-x64.zip                  (Windows portable CLI)
 #   rbara-<version>-linux-x64.tar.gz                 (Linux glibc, x86_64)
 #   rbara-<version>-macos-arm64.tar.gz               (macOS Apple silicon)
 #   rbara-<version>-macos-x86_64.tar.gz              (macOS Intel)
@@ -81,7 +82,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: installer/windows/dist/*.exe
+          path: installer/windows/dist/*
           if-no-files-found: error
 
   # -------------------------------------------------------------------------
@@ -628,7 +629,7 @@ jobs:
       - name: Flatten artifact tree
         run: |
           mkdir -p release-files
-          find dist -type f \( -name '*.exe' -o -name '*.tar.gz' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' \) -exec cp {} release-files/ \;
+          find dist -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.tar.gz' -o -name '*.msi' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' \) -exec cp {} release-files/ \;
           ls -lh release-files
 
       - name: Generate SHA256 checksums
@@ -662,6 +663,7 @@ jobs:
             | Platform | Asset |
             |---|---|
             | Windows | `rbara-setup-*-x64.exe` (Inno Setup, per-user) |
+            | Windows (portable CLI) | `rbara-*-windows-x64.zip` |
             | Linux (glibc x86_64) | `rbara-*-linux-x64.tar.gz` |
             | macOS (Apple silicon) | `rbara-*-macos-arm64.tar.gz` |
             | macOS (Intel) | `rbara-*-macos-x86_64.tar.gz` |

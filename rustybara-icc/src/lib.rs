@@ -75,9 +75,11 @@
 pub mod color_space;
 pub mod error;
 pub mod intent;
+mod patch_mesh;
 pub mod pdf;
 pub mod pixel_format;
 pub mod profiles;
+pub mod selective_rgb;
 pub mod transform;
 
 pub use color_space::ColorSpaceKind;

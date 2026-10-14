@@ -23,6 +23,7 @@
       <button
         class="format-btn"
         class:sel={app.params.exportFormat === f}
+        disabled={app.params.exportCmyk && f !== 'jpg'}
         onclick={() => (app.params.exportFormat = f)}
       >{f.toUpperCase()}</button>
     {/each}
@@ -82,6 +83,25 @@
   <Notice ok>Ready to export {app.metadata.page_count} page(s) as {app.params.exportFormat.toUpperCase()} @ {app.params.exportDpi} DPI.</Notice>
 {/if}
 
+<div class="param-group">
+  <label><input type="checkbox" bind:checked={app.params.exportCmyk} onchange={(event) => { if (event.currentTarget.checked) app.params.exportFormat = 'jpg'; }} /> Direct CMYK JPEG (production)</label>
+  {#if app.params.exportCmyk}
+    <div class="hint">Requires Ghostscript and JPG. Uses the profiles selected in Convert Color Space: {app.params.fromProfile} → {app.params.toProfile}. Black-point compensation on. Embedded source profiles are honored; untagged CMYK is preserved in the selected destination space.</div>
+    <label>Rendering intent
+      <select bind:value={app.params.convertIntent}>
+        <option value="ObjectDefined">Object defined (honor PDF intent)</option>
+        <option value="RelativeColorimetric">Relative colorimetric</option>
+        <option value="Perceptual">Perceptual</option>
+        <option value="Saturation">Saturation</option>
+        <option value="AbsoluteColorimetric">Absolute colorimetric</option>
+      </select>
+    </label>
+    <button class="preset-pill" onclick={() => app.activeAction = 'colorspace'}>Choose ICC profiles in Convert Color Space</button>
+  {:else}
+    <div class="hint">RGB preview export. Do not use an RGB round trip to preserve production CMYK separations.</div>
+  {/if}
+</div>
+
 {#if app.outputHint}
   <div class="hint">{app.outputHint}</div>
 {/if}
@@ -136,6 +156,7 @@
     color: var(--orange-hi);
   }
   .format-btn:hover { border-color: var(--border-hi); color: var(--text); }
+  .format-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .presets { display: flex; gap: 4px; }
   .preset-pill {
     font-size: 10px;

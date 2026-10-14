@@ -17,8 +17,8 @@
 //!
 //! This differs from many graphics systems that use top-left origins.
 
-mod rect;
 mod matrix;
+mod rect;
 
-pub use rect::Rect;
 pub use matrix::Matrix;
+pub use rect::Rect;

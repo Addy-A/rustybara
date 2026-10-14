@@ -287,7 +287,9 @@ pub fn flatten_spot_colors(
                         continue;
                     };
                     let first = arr.first().and_then(|o| o.as_name().ok());
-                    if first == Some(b"Separation") || first == Some(b"DeviceN") {
+                    // The single-tint evaluator cannot flatten DeviceN. Keep
+                    // both its selectors and resource definitions intact.
+                    if first == Some(b"Separation") {
                         names.insert(String::from_utf8_lossy(name).to_string());
                     }
                 }
@@ -398,7 +400,7 @@ pub fn find_spot_colorspaces(doc: &Document) -> Vec<(String, String)> {
     spots
 }
 
-/// Deletes the `Separation`/`DeviceN` color space entries named in `spot_names` from the
+/// Deletes supported `Separation` color space entries named in `spot_names` from the
 /// `/ColorSpace` subdictionary of `owner_id`'s resources.
 ///
 /// Run this *after* the matching `cs`/`scn` operators have been flattened to device CMYK so
@@ -448,9 +450,32 @@ fn remove_spot_colorspaces(
         _ => None,
     };
 
+    // Only remove supported Separation definitions, including indirect ones.
+    // Detection elsewhere may also report DeviceN, which must survive.
+    let removable: Vec<String> = resources_dict
+        .get(b"ColorSpace")
+        .ok()
+        .and_then(|o| doc.dereference(o).ok())
+        .and_then(|(_, o)| o.as_dict().ok())
+        .map(|cs| {
+            spot_names
+                .iter()
+                .filter(|name| {
+                    cs.get(name.as_bytes())
+                        .ok()
+                        .and_then(|o| doc.dereference(o).ok())
+                        .and_then(|(_, o)| o.as_array().ok())
+                        .and_then(|a| a.first())
+                        .and_then(|o| o.as_name().ok())
+                        == Some(b"Separation")
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
     let strip = |cs: &mut lopdf::Dictionary| -> u32 {
         let mut removed = 0;
-        for name in spot_names {
+        for name in &removable {
             if cs.remove(name.as_bytes()).is_some() {
                 removed += 1;
             }
@@ -1654,8 +1679,26 @@ mod tests {
         let removed = remove_spot_colorspaces(&mut doc, page_id, &spot_set(&["CS1", "DN1"]));
         assert_eq!(removed, 1, "only the Separation entry should be removed");
         let keys = page_colorspace_keys(&doc, page_id);
-        assert!(!keys.contains(&"CS1".to_string()), "Separation must be removed");
-        assert!(keys.contains(&"DN1".to_string()), "DeviceN metadata must survive");
+        assert!(
+            !keys.contains(&"CS1".to_string()),
+            "Separation must be removed"
+        );
+        assert!(
+            keys.contains(&"DN1".to_string()),
+            "DeviceN metadata must survive"
+        );
+    }
+
+    #[test]
+    fn remove_spot_colorspaces_preserves_indirect_devicen() {
+        let (mut doc, page_id) = make_spot_doc(vec![], "CS1");
+        let dn = doc.add_object(devicen_cs_object());
+        let sep = doc.add_object(separation_cs_object("PANTONE_2X"));
+        insert_page_colorspace(&mut doc, page_id, "DN1", Object::Reference(dn));
+        insert_page_colorspace(&mut doc, page_id, "CS2", Object::Reference(sep));
+        let removed = remove_spot_colorspaces(&mut doc, page_id, &spot_set(&["CS1", "CS2", "DN1"]));
+        assert_eq!(removed, 2);
+        assert_eq!(page_colorspace_keys(&doc, page_id), vec!["DN1".to_string()]);
     }
 
     // ── flatten_spot_colors end-to-end metadata removal ───────────────────────

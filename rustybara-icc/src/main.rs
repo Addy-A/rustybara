@@ -43,7 +43,9 @@ fn main() {
         "saturation" => RenderingIntent::Saturation,
         "absolute" => RenderingIntent::AbsoluteColorimetric,
         other => {
-            eprintln!("error: unknown intent '{other}'; use perceptual, relative, saturation, or absolute");
+            eprintln!(
+                "error: unknown intent '{other}'; use perceptual, relative, saturation, or absolute"
+            );
             process::exit(1);
         }
     };
@@ -51,10 +53,11 @@ fn main() {
     let src_bytes = profile_bytes(from_name);
     let dst_bytes = profile_bytes(to_name);
 
-    let transform = ColorTransform::from_bytes(&src_bytes, &dst_bytes, intent).unwrap_or_else(|e| {
-        eprintln!("error: could not build color transform ({from_name} → {to_name}): {e}");
-        process::exit(1);
-    });
+    let transform =
+        ColorTransform::from_bytes(&src_bytes, &dst_bytes, intent).unwrap_or_else(|e| {
+            eprintln!("error: could not build color transform ({from_name} → {to_name}): {e}");
+            process::exit(1);
+        });
 
     eprintln!(
         "converting: {} [{:?}] → {} [{:?}], intent={}",

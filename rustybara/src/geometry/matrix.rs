@@ -113,7 +113,7 @@ impl Matrix {
             self.b * x + self.d * y + self.f,
         )
     }
-    
+
     /// Transforms a rectangle by applying the transformation to all four corners
     /// and computing the axis-aligned bounding box of the result.
     ///

@@ -177,6 +177,7 @@
     exportFormat: 'jpg',
     exportDpi: 150,
     exportQuality: 90,
+    exportCmyk: false,
     rotateDegrees: 90,
     remapFrom: [1.0, 1.0, 1.0, 1.0],
     remapTo: [0.6, 0.4, 0.2, 1.0],
@@ -184,6 +185,7 @@
     fromProfile: 'AdobeRGB1998',
     toProfile: 'USWebCoatedSWOP',
     convertIntent: 'RelativeColorimetric',
+    convertBlackPointCompensation: true,
     spotIccProfile: null,
     trimBoxBleedInches: 0.125,
     setMediaBoxWidthInches: 8.5,
@@ -675,6 +677,10 @@
             Math.max(1, Math.round(Number(params.exportQuality) || 90)),
           ),
           outputDir,
+          params.exportCmyk,
+          params.fromProfile,
+          params.toProfile,
+          params.convertIntent,
         )
       case 'addtrimbox':
         return api.addTrimBox(
@@ -731,6 +737,7 @@
           params.convertIntent,
           outputDir,
           overwrite,
+          params.convertBlackPointCompensation,
         )
       case 'spots':
         return api.flattenSpots(

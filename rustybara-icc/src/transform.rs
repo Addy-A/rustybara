@@ -1,5 +1,5 @@
 use crate::profiles::IccProfile;
-use crate::{intent::RenderingIntent, IccError};
+use crate::{IccError, intent::RenderingIntent};
 use image::DynamicImage;
 use lcms2::{Flags, Profile};
 
@@ -260,42 +260,50 @@ mod tests {
 
     #[test]
     fn new_cmyk_to_cmyk_ok() {
-        assert!(ColorTransform::new(
-            &COATED_FOGRA_39,
-            &COATED_GRACOL_2006,
-            RenderingIntent::RelativeColorimetric,
-        )
-        .is_ok());
+        assert!(
+            ColorTransform::new(
+                &COATED_FOGRA_39,
+                &COATED_GRACOL_2006,
+                RenderingIntent::RelativeColorimetric,
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn from_bytes_cmyk_to_cmyk_ok() {
-        assert!(ColorTransform::from_bytes(
-            &COATED_FOGRA_39.bytes,
-            &COATED_GRACOL_2006.bytes,
-            RenderingIntent::RelativeColorimetric,
-        )
-        .is_ok());
+        assert!(
+            ColorTransform::from_bytes(
+                &COATED_FOGRA_39.bytes,
+                &COATED_GRACOL_2006.bytes,
+                RenderingIntent::RelativeColorimetric,
+            )
+            .is_ok()
+        );
     }
 
     #[test]
     fn from_bytes_invalid_src_returns_err() {
-        assert!(ColorTransform::from_bytes(
-            b"not an icc profile",
-            &COATED_FOGRA_39.bytes,
-            RenderingIntent::Perceptual,
-        )
-        .is_err());
+        assert!(
+            ColorTransform::from_bytes(
+                b"not an icc profile",
+                &COATED_FOGRA_39.bytes,
+                RenderingIntent::Perceptual,
+            )
+            .is_err()
+        );
     }
 
     #[test]
     fn from_bytes_invalid_dst_returns_err() {
-        assert!(ColorTransform::from_bytes(
-            &COATED_FOGRA_39.bytes,
-            b"not an icc profile",
-            RenderingIntent::Perceptual,
-        )
-        .is_err());
+        assert!(
+            ColorTransform::from_bytes(
+                &COATED_FOGRA_39.bytes,
+                b"not an icc profile",
+                RenderingIntent::Perceptual,
+            )
+            .is_err()
+        );
     }
 
     // --- color space accessors ---
@@ -426,12 +434,14 @@ mod tests {
     // Verify that a different profile pair also builds cleanly (not just FOGRA39↔GRACoL).
     #[test]
     fn different_profile_pair_constructs_ok() {
-        assert!(ColorTransform::new(
-            &US_WEB_COATED_SWOP,
-            &UNCOATED_FOGRA_29,
-            RenderingIntent::Perceptual,
-        )
-        .is_ok());
+        assert!(
+            ColorTransform::new(
+                &US_WEB_COATED_SWOP,
+                &UNCOATED_FOGRA_29,
+                RenderingIntent::Perceptual,
+            )
+            .is_ok()
+        );
     }
 
     // --- all intents ---
@@ -589,12 +599,14 @@ mod tests {
 
     #[test]
     fn swop_to_srgb_constructs_ok() {
-        assert!(ColorTransform::from_bytes(
-            &US_WEB_COATED_SWOP.bytes,
-            &srgb_bytes(),
-            RenderingIntent::RelativeColorimetric,
-        )
-        .is_ok());
+        assert!(
+            ColorTransform::from_bytes(
+                &US_WEB_COATED_SWOP.bytes,
+                &srgb_bytes(),
+                RenderingIntent::RelativeColorimetric,
+            )
+            .is_ok()
+        );
     }
 
     #[test]
@@ -629,12 +641,14 @@ mod tests {
 
     #[test]
     fn srgb_to_swop_constructs_ok() {
-        assert!(ColorTransform::from_bytes(
-            &srgb_bytes(),
-            &US_WEB_COATED_SWOP.bytes,
-            RenderingIntent::RelativeColorimetric,
-        )
-        .is_ok());
+        assert!(
+            ColorTransform::from_bytes(
+                &srgb_bytes(),
+                &US_WEB_COATED_SWOP.bytes,
+                RenderingIntent::RelativeColorimetric,
+            )
+            .is_ok()
+        );
     }
 
     #[test]

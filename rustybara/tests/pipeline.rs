@@ -100,8 +100,16 @@ fn ptrim_pipeline_preserves_boxes() {
     let out_page = doc.get_pages()[&1];
 
     // MediaBox must be unchanged
-    let src_media = original.get_dictionary(orig_page).unwrap().get(b"MediaBox").unwrap();
-    let out_media = doc.get_dictionary(out_page).unwrap().get(b"MediaBox").unwrap();
+    let src_media = original
+        .get_dictionary(orig_page)
+        .unwrap()
+        .get(b"MediaBox")
+        .unwrap();
+    let out_media = doc
+        .get_dictionary(out_page)
+        .unwrap()
+        .get(b"MediaBox")
+        .unwrap();
     assert_eq!(
         format!("{:?}", src_media),
         format!("{:?}", out_media),
@@ -109,8 +117,16 @@ fn ptrim_pipeline_preserves_boxes() {
     );
 
     // TrimBox must be unchanged
-    let src_trim = original.get_dictionary(orig_page).unwrap().get(b"TrimBox").unwrap();
-    let out_trim = doc.get_dictionary(out_page).unwrap().get(b"TrimBox").unwrap();
+    let src_trim = original
+        .get_dictionary(orig_page)
+        .unwrap()
+        .get(b"TrimBox")
+        .unwrap();
+    let out_trim = doc
+        .get_dictionary(out_page)
+        .unwrap()
+        .get(b"TrimBox")
+        .unwrap();
     assert_eq!(
         format!("{:?}", src_trim),
         format!("{:?}", out_trim),
@@ -154,7 +170,8 @@ fn ptrim_pipeline_no_white_rect_coverups() {
                 if fill_is_white && i > 0 && ops[i - 1].operator == "re" {
                     panic!(
                         "Found white-filled rectangle at ops[{}..{}] — no white rect cover-ups allowed",
-                        i - 1, i
+                        i - 1,
+                        i
                     );
                 }
             }
@@ -178,8 +195,15 @@ fn ptrim_pipeline_keeps_inside_images() {
 
     let page_id = doc.get_pages()[&1];
     let content = doc.get_and_decode_page_content(page_id).unwrap();
-    let do_count = content.operations.iter().filter(|o| o.operator == "Do").count();
-    assert!(do_count >= 1, "at least one image Do should survive filtering");
+    let do_count = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "Do")
+        .count();
+    assert!(
+        do_count >= 1,
+        "at least one image Do should survive filtering"
+    );
 }
 
 #[test]
@@ -195,8 +219,16 @@ fn ptrim_pipeline_q_Q_balanced() {
 
     let page_id = doc.get_pages()[&1];
     let content = doc.get_and_decode_page_content(page_id).unwrap();
-    let q = content.operations.iter().filter(|o| o.operator == "q").count();
-    let big_q = content.operations.iter().filter(|o| o.operator == "Q").count();
+    let q = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "q")
+        .count();
+    let big_q = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "Q")
+        .count();
     assert_eq!(q, big_q, "q and Q must be balanced in filtered output");
 }
 
@@ -220,9 +252,8 @@ fn prsz_pipeline_trim_to_trimbox() {
         let arr = target.to_pdf_array();
 
         // Set MediaBox = CropBox = TrimBox
-        let pdf_arr = lopdf::Object::Array(
-            arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect(),
-        );
+        let pdf_arr =
+            lopdf::Object::Array(arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect());
         let page = doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap();
         page.set("MediaBox", pdf_arr.clone());
         page.set("CropBox", pdf_arr);
@@ -244,7 +275,8 @@ fn prsz_pipeline_trim_to_trimbox() {
                 assert!(
                     (media_vals[i] - trim_vals[i]).abs() < 0.5,
                     "MediaBox[{i}]={} != TrimBox[{i}]={}",
-                    media_vals[i], trim_vals[i]
+                    media_vals[i],
+                    trim_vals[i]
                 );
             }
         }
@@ -270,9 +302,8 @@ fn prsz_pipeline_expand_bleed() {
         let expanded = target.expand(bleed_pts);
         let arr = expanded.to_pdf_array();
 
-        let pdf_arr = lopdf::Object::Array(
-            arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect(),
-        );
+        let pdf_arr =
+            lopdf::Object::Array(arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect());
         let page = doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap();
         page.set("MediaBox", pdf_arr.clone());
         page.set("CropBox", pdf_arr);
@@ -311,9 +342,8 @@ fn prsz_pipeline_trimbox_preserved() {
         let boxes = PageBoxes::read(&doc, page_id).expect("read boxes");
         let expanded = boxes.trim_or_media().expand(9.0);
         let arr = expanded.to_pdf_array();
-        let pdf_arr = lopdf::Object::Array(
-            arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect(),
-        );
+        let pdf_arr =
+            lopdf::Object::Array(arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect());
         let page = doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap();
         page.set("MediaBox", pdf_arr.clone());
         page.set("CropBox", pdf_arr);
@@ -323,8 +353,16 @@ fn prsz_pipeline_trimbox_preserved() {
     // TrimBox should be unchanged
     let orig_page_id = original.get_pages()[&1];
     let out_page_id = doc.get_pages()[&1];
-    let orig_trim = original.get_dictionary(orig_page_id).unwrap().get(b"TrimBox").unwrap();
-    let out_trim = doc.get_dictionary(out_page_id).unwrap().get(b"TrimBox").unwrap();
+    let orig_trim = original
+        .get_dictionary(orig_page_id)
+        .unwrap()
+        .get(b"TrimBox")
+        .unwrap();
+    let out_trim = doc
+        .get_dictionary(out_page_id)
+        .unwrap()
+        .get(b"TrimBox")
+        .unwrap();
     assert_eq!(
         format!("{:?}", orig_trim),
         format!("{:?}", out_trim),
@@ -367,7 +405,10 @@ fn p2i_pipeline_render_and_encode() {
 fn batch_ptrim_all_fixtures() {
     let batch_dir = batch_fixture_dir();
     if !batch_dir.exists() {
-        eprintln!("Skipping: batch fixture dir not found at {}", batch_dir.display());
+        eprintln!(
+            "Skipping: batch fixture dir not found at {}",
+            batch_dir.display()
+        );
         return;
     }
 
@@ -401,8 +442,16 @@ fn batch_ptrim_all_fixtures() {
         // Verify balanced q/Q after filtering
         for (_, &page_id) in &doc.get_pages() {
             let content = doc.get_and_decode_page_content(page_id).unwrap();
-            let q = content.operations.iter().filter(|o| o.operator == "q").count();
-            let big_q = content.operations.iter().filter(|o| o.operator == "Q").count();
+            let q = content
+                .operations
+                .iter()
+                .filter(|o| o.operator == "q")
+                .count();
+            let big_q = content
+                .operations
+                .iter()
+                .filter(|o| o.operator == "Q")
+                .count();
             assert_eq!(q, big_q, "{name}: q/Q imbalanced after filtering");
         }
 
@@ -450,9 +499,8 @@ fn batch_prsz_all_fixtures() {
                 "{name}: expanded width should be larger"
             );
 
-            let pdf_arr = lopdf::Object::Array(
-                arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect(),
-            );
+            let pdf_arr =
+                lopdf::Object::Array(arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect());
             let page = doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap();
             page.set("MediaBox", pdf_arr.clone());
             page.set("CropBox", pdf_arr);
@@ -494,8 +542,16 @@ fn secret_fixtures_ptrim_pipeline() {
             std::collections::HashMap::new();
         for (_, &page_id) in &pages {
             if let Ok(content) = doc.get_and_decode_page_content(page_id) {
-                let q = content.operations.iter().filter(|o| o.operator == "q").count();
-                let big_q = content.operations.iter().filter(|o| o.operator == "Q").count();
+                let q = content
+                    .operations
+                    .iter()
+                    .filter(|o| o.operator == "q")
+                    .count();
+                let big_q = content
+                    .operations
+                    .iter()
+                    .filter(|o| o.operator == "Q")
+                    .count();
                 pre_balance.insert(page_id, (q, big_q));
             }
         }
@@ -503,7 +559,10 @@ fn secret_fixtures_ptrim_pipeline() {
         for (_, &page_id) in &pages {
             let boxes = PageBoxes::read(&doc, page_id).expect(&format!("{name}: read boxes"));
             let trim = boxes.trim_or_media();
-            assert!(trim.width > 0.0 && trim.height > 0.0, "{name}: invalid trim box");
+            assert!(
+                trim.width > 0.0 && trim.height > 0.0,
+                "{name}: invalid trim box"
+            );
 
             ContentFilter::filter_page(&mut doc, page_id, &trim)
                 .expect(&format!("{name}: filter_page"));
@@ -512,8 +571,16 @@ fn secret_fixtures_ptrim_pipeline() {
         // Verify q/Q balance is not worsened by filtering
         for (_, &page_id) in &doc.get_pages() {
             let content = doc.get_and_decode_page_content(page_id).unwrap();
-            let q = content.operations.iter().filter(|o| o.operator == "q").count();
-            let big_q = content.operations.iter().filter(|o| o.operator == "Q").count();
+            let q = content
+                .operations
+                .iter()
+                .filter(|o| o.operator == "q")
+                .count();
+            let big_q = content
+                .operations
+                .iter()
+                .filter(|o| o.operator == "Q")
+                .count();
             let (pre_q, pre_bq) = pre_balance.get(&page_id).copied().unwrap_or((0, 0));
             let pre_diff = (pre_q as i64 - pre_bq as i64).abs();
             let post_diff = (q as i64 - big_q as i64).abs();
@@ -560,15 +627,15 @@ fn secret_fixtures_prsz_pipeline() {
             );
 
             let arr = expanded.to_pdf_array();
-            let pdf_arr = lopdf::Object::Array(
-                arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect(),
-            );
+            let pdf_arr =
+                lopdf::Object::Array(arr.iter().map(|&v| lopdf::Object::Real(v as f32)).collect());
             let page = doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap();
             page.set("MediaBox", pdf_arr.clone());
             page.set("CropBox", pdf_arr);
         }
 
-        let out = std::env::temp_dir().join(format!("rustybara_secret_rsz_{}", name.replace(' ', "_")));
+        let out =
+            std::env::temp_dir().join(format!("rustybara_secret_rsz_{}", name.replace(' ', "_")));
         doc.save(&out).expect(&format!("{name}: save failed"));
         assert!(std::fs::metadata(&out).unwrap().len() > 0);
         std::fs::remove_file(&out).ok();

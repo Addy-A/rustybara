@@ -355,6 +355,7 @@ fn parse_action_params(app: &mut App, input: &str) -> Result<(), String> {
                 return Err("Conversion requires source-profile,destination-profile,intent".into());
             }
             let intent = match parts[2].to_ascii_lowercase().as_str() {
+                "objectdefined" | "object-defined" => "ObjectDefined",
                 "perceptual" => "Perceptual",
                 "relativecolorimetric" | "relative" => "RelativeColorimetric",
                 "saturation" => "Saturation",

@@ -8,7 +8,9 @@
        (so the installer does not need to ship the VC++ redistributable).
     3. Downloads pdfium-win-x64 at the pinned chromium build number
        and extracts pdfium.dll into installer/windows/assets/.
-    4. Runs Inno Setup (iscc.exe) to produce
+    4. Produces a portable archive containing rbara.exe, pdfium.dll, and the
+       GPL license at installer/windows/dist/rbara-<version>-windows-x64.zip.
+    5. Runs Inno Setup (iscc.exe) to produce
        installer/windows/dist/rbara-setup-<version>-x64.exe.
 
 .PARAMETER PdfiumChromium
@@ -18,6 +20,9 @@
 .PARAMETER ForceDownload
     Re-download pdfium even if assets/pdfium.dll already exists.
 
+.PARAMETER PortableOnly
+    Build and verify the portable archive without requiring Inno Setup.
+
 .EXAMPLE
     .\build-installer.ps1
     .\build-installer.ps1 -PdfiumChromium 7811
@@ -25,7 +30,8 @@
 [CmdletBinding()]
 param(
     [string]$PdfiumChromium = '7776',
-    [switch]$ForceDownload
+    [switch]$ForceDownload,
+    [switch]$PortableOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,7 +61,7 @@ Write-Host '==> Building rbara (release, static CRT)' -ForegroundColor Cyan
 $env:RUSTFLAGS = '-C target-feature=+crt-static'
 try {
     Push-Location $RepoRoot
-    cmd /c "cargo build --release -p rbara --target x86_64-pc-windows-msvc 2>&1"
+    cmd /c "cargo build --release --locked -p rbara --target x86_64-pc-windows-msvc 2>&1"
     if ($LASTEXITCODE -ne 0) { throw "cargo build failed (exit $LASTEXITCODE)" }
 } finally {
     Pop-Location
@@ -97,7 +103,27 @@ if ($ForceDownload -or -not (Test-Path $PdfiumDll)) {
     Write-Host '==> Reusing existing pdfium.dll (use -ForceDownload to refresh)' -ForegroundColor Yellow
 }
 
-# --- 4. Locate Inno Setup ----------------------------------------------------
+# --- 4. Package the portable CLI payload ------------------------------------
+Write-Host '==> Packaging portable Windows CLI archive' -ForegroundColor Cyan
+$PortableDir = Join-Path $BuildDir 'portable'
+$PortableZip = Join-Path $DistDir "rbara-$AppVersion-windows-x64.zip"
+if (Test-Path $PortableDir) { Remove-Item -Recurse -Force $PortableDir }
+if (Test-Path $PortableZip) { Remove-Item -Force $PortableZip }
+New-Item -ItemType Directory -Path $PortableDir | Out-Null
+Copy-Item -Force $BuiltExe (Join-Path $PortableDir 'rbara.exe')
+Copy-Item -Force $PdfiumDll (Join-Path $PortableDir 'pdfium.dll')
+Copy-Item -Force (Join-Path $RepoRoot 'LICENSE-GPL-3.0') (Join-Path $PortableDir 'LICENSE.txt')
+Compress-Archive -Path (Join-Path $PortableDir '*') -DestinationPath $PortableZip -CompressionLevel Optimal
+Write-Host "    Portable: $PortableZip"
+
+if ($PortableOnly) {
+    Write-Host ''
+    Write-Host "[OK] Built: $PortableZip" -ForegroundColor Green
+    Write-Host ('     Size: {0:N2} MB' -f ((Get-Item $PortableZip).Length / 1MB))
+    return
+}
+
+# --- 5. Locate Inno Setup ----------------------------------------------------
 Write-Host '==> Locating Inno Setup compiler (iscc.exe)' -ForegroundColor Cyan
 $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
 if (-not $iscc) {
@@ -112,7 +138,7 @@ if (-not $iscc) {
 }
 Write-Host "    iscc: $iscc"
 
-# --- 5. Compile installer ----------------------------------------------------
+# --- 6. Compile installer ----------------------------------------------------
 Write-Host '==> Compiling installer' -ForegroundColor Cyan
 cmd /c "`"$iscc`" `"/DAppVersion=$AppVersion`" `"/DPdfiumChromium=$PdfiumChromium`" `"$IssScript`" 2>&1"
 if ($LASTEXITCODE -ne 0) { throw "iscc failed (exit $LASTEXITCODE)" }
@@ -124,4 +150,8 @@ if (Test-Path $Output) {
     Write-Host ('     Size: {0:N2} MB' -f ((Get-Item $Output).Length / 1MB))
 } else {
     Write-Warning "Installer expected at $Output but not found."
+}
+
+if (-not (Test-Path $PortableZip)) {
+    throw "Portable archive expected at $PortableZip but not found."
 }

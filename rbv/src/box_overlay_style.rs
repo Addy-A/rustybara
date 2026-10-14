@@ -67,7 +67,11 @@ impl Default for BoxOverlayStyles {
     /// Reproduces the original hard-coded overlay look (see module docs).
     fn default() -> Self {
         Self {
-            trim: BoxOverlayStyle::new(Color32::from_rgba_unmultiplied(0, 160, 255, 220), 1.5, true),
+            trim: BoxOverlayStyle::new(
+                Color32::from_rgba_unmultiplied(0, 160, 255, 220),
+                1.5,
+                true,
+            ),
             bleed: BoxOverlayStyle::new(
                 Color32::from_rgba_unmultiplied(255, 100, 0, 220),
                 1.5,

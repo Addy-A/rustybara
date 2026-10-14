@@ -68,7 +68,11 @@ fn filter_page_keeps_inside_images() {
     ContentFilter::filter_page(&mut doc, page_id, &trim).expect("filter_page failed");
 
     let content = doc.get_and_decode_page_content(page_id).unwrap();
-    let do_count = content.operations.iter().filter(|o| o.operator == "Do").count();
+    let do_count = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "Do")
+        .count();
 
     assert!(
         do_count >= 1,
@@ -91,10 +95,7 @@ fn filter_page_no_drawing_ops_after_last_emc() {
     ContentFilter::filter_page(&mut doc, page_id, &trim).expect("filter_page failed");
 
     let content = doc.get_and_decode_page_content(page_id).unwrap();
-    let last_emc_idx = content
-        .operations
-        .iter()
-        .rposition(|o| o.operator == "EMC");
+    let last_emc_idx = content.operations.iter().rposition(|o| o.operator == "EMC");
 
     if let Some(idx) = last_emc_idx {
         let after_emc: Vec<&str> = content.operations[idx + 1..]
@@ -124,8 +125,16 @@ fn filter_page_q_Q_balanced() {
     ContentFilter::filter_page(&mut doc, page_id, &trim).expect("filter_page failed");
 
     let content = doc.get_and_decode_page_content(page_id).unwrap();
-    let q_count = content.operations.iter().filter(|o| o.operator == "q").count();
-    let big_q_count = content.operations.iter().filter(|o| o.operator == "Q").count();
+    let q_count = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "q")
+        .count();
+    let big_q_count = content
+        .operations
+        .iter()
+        .filter(|o| o.operator == "Q")
+        .count();
 
     assert_eq!(
         q_count, big_q_count,

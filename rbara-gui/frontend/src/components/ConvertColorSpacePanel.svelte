@@ -10,6 +10,11 @@
 
   const intents = [
     {
+      value: 'ObjectDefined',
+      label: 'Object defined',
+      desc: 'Honor each PDF object’s intent (Relative Colorimetric when absent). Native RGB-to-CMYK conversion honors embedded RGB profiles; compensation is controlled separately below.',
+    },
+    {
       value: 'RelativeColorimetric',
       label: 'Relative Colorimetric',
       desc: 'Best for print. In-gamut colors stay exact; out-of-gamut colors clip to the nearest match. White point adapts to the destination.',
@@ -191,6 +196,8 @@
   <div class="hint">{app.outputHint}</div>
 {/if}
 
+<label><input type="checkbox" bind:checked={app.params.convertBlackPointCompensation} /> Black-point compensation</label>
+<div class="hint">For RGB-to-CMYK conversion. Disabling changes shadow mapping; inspect the output. Other profile pairs require this enabled.</div>
 <RunButton label="Run Conversion" icon="◈" />
 
 <style>

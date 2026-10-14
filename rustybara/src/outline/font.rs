@@ -117,17 +117,17 @@ fn wrap_cff_in_otf(mut bytes: Vec<u8>) -> Vec<u8> {
     let mut otf: Vec<u8> = Vec::with_capacity(data_offset as usize + bytes.len());
 
     // Offset table ("OTTO" flavour for CFF-based OpenType)
-    otf.extend_from_slice(b"OTTO");              // sfVersion
-    otf.extend_from_slice(&1u16.to_be_bytes());  // numTables = 1
+    otf.extend_from_slice(b"OTTO"); // sfVersion
+    otf.extend_from_slice(&1u16.to_be_bytes()); // numTables = 1
     otf.extend_from_slice(&16u16.to_be_bytes()); // searchRange  = (2^floor(log2(1))) × 16 = 16
-    otf.extend_from_slice(&0u16.to_be_bytes());  // entrySelector = floor(log2(1)) = 0
-    otf.extend_from_slice(&0u16.to_be_bytes());  // rangeShift    = 1×16 − 16 = 0
+    otf.extend_from_slice(&0u16.to_be_bytes()); // entrySelector = floor(log2(1)) = 0
+    otf.extend_from_slice(&0u16.to_be_bytes()); // rangeShift    = 1×16 − 16 = 0
 
     // Table record for "CFF "
-    otf.extend_from_slice(b"CFF ");                    // tableTag
-    otf.extend_from_slice(&0u32.to_be_bytes());        // checkSum (ttf_parser does not validate)
+    otf.extend_from_slice(b"CFF "); // tableTag
+    otf.extend_from_slice(&0u32.to_be_bytes()); // checkSum (ttf_parser does not validate)
     otf.extend_from_slice(&data_offset.to_be_bytes()); // offset from start of file
-    otf.extend_from_slice(&cff_len.to_be_bytes());     // length of CFF data
+    otf.extend_from_slice(&cff_len.to_be_bytes()); // length of CFF data
 
     // Append the original CFF bytes
     otf.append(&mut bytes);

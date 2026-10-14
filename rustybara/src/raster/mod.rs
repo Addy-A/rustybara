@@ -20,8 +20,10 @@
 //! - macOS: `libpdfium.dylib`
 //! - Linux: `libpdfium.so`
 
-mod render;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod cmyk;
 mod config;
+mod render;
 
-pub use render::{PageRenderer, CpuRenderer, render_page, render_tile};
 pub use config::RenderConfig;
+pub use render::{CpuRenderer, PageRenderer, render_page, render_tile};

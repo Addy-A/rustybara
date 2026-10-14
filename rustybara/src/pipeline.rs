@@ -849,6 +849,11 @@ impl PdfPipeline {
         let to = profiles::by_name(to_profile).ok_or_else(|| {
             IccError::Profile(format!("unknown destination profile: {to_profile}"))
         })?;
+        if intent == "ObjectDefined"
+            || (from.bytes.get(16..20) == Some(b"RGB ") && to.bytes.get(16..20) == Some(b"CMYK"))
+        {
+            return self.convert_color_space_raw(&from.bytes, &to.bytes, intent);
+        }
         let ri = match intent {
             "Perceptual" => RenderingIntent::Perceptual,
             "Saturation" => RenderingIntent::Saturation,
@@ -876,8 +881,53 @@ impl PdfPipeline {
         to_bytes: &[u8],
         intent: &str,
     ) -> crate::Result<()> {
+        self.convert_color_space_raw_with_bpc(from_bytes, to_bytes, intent, true)
+    }
+
+    /// Explicit BPC policy for selective RGB-to-CMYK conversion. Existing callers
+    /// keep compensation enabled; unsupported policy changes fail before mutation.
+    #[cfg(feature = "color")]
+    pub fn convert_color_space_raw_with_bpc(
+        &mut self,
+        from_bytes: &[u8],
+        to_bytes: &[u8],
+        intent: &str,
+        black_point_compensation: bool,
+    ) -> crate::Result<()> {
         use rustybara_icc::pdf::PdfColorConverter;
         use rustybara_icc::{ColorTransform, RenderingIntent};
+        if intent == "ObjectDefined"
+            || (from_bytes.get(16..20) == Some(b"RGB ") && to_bytes.get(16..20) == Some(b"CMYK"))
+        {
+            let fixed = match intent {
+                "ObjectDefined" => None,
+                "Perceptual" => Some(RenderingIntent::Perceptual),
+                "RelativeColorimetric" => Some(RenderingIntent::RelativeColorimetric),
+                "Saturation" => Some(RenderingIntent::Saturation),
+                "AbsoluteColorimetric" => Some(RenderingIntent::AbsoluteColorimetric),
+                _ => {
+                    return Err(rustybara_icc::IccError::UnsupportedColorSpace(format!(
+                        "Unknown intent {intent}"
+                    ))
+                    .into());
+                }
+            };
+            rustybara_icc::selective_rgb::convert_rgb_to_cmyk_with_bpc(
+                &mut self.doc,
+                from_bytes,
+                to_bytes,
+                fixed,
+                black_point_compensation,
+            )?;
+            return Ok(());
+        }
+        if !black_point_compensation {
+            return Err(rustybara_icc::IccError::UnsupportedColorSpace(
+                "Disabling black-point compensation requires an RGB source and CMYK destination"
+                    .into(),
+            )
+            .into());
+        }
         let ri = match intent {
             "Perceptual" => RenderingIntent::Perceptual,
             "Saturation" => RenderingIntent::Saturation,

@@ -1,10 +1,10 @@
 #[cfg(feature = "raster")]
 use image::ImageError;
-#[cfg(feature = "color")]
-use rustybara_icc::IccError;
 use lopdf::Error as LopdfError;
 #[cfg(feature = "raster")]
 use pdfium_render::prelude::PdfiumError;
+#[cfg(feature = "color")]
+use rustybara_icc::IccError;
 use std::fmt;
 use std::io::Error as IoError;
 

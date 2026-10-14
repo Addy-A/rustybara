@@ -287,6 +287,53 @@ fn output_format(format: ImageFormat) -> rustybara::encode::OutputFormat {
 }
 
 #[allow(clippy::too_many_arguments)]
+pub fn run_cmyk_image(
+    input: Vec<PathBuf>,
+    output: Option<PathBuf>,
+    format: ImageFormat,
+    dpi: u32,
+    quality: u8,
+    annotations: bool,
+    forms: bool,
+    overwrite: bool,
+    renderer: rustybara::raster::cmyk::CmykRenderOptions,
+) -> rustybara::Result<()> {
+    if overwrite || !matches!(format, ImageFormat::Jpg) {
+        return Err(invalid_input(
+            "direct CMYK export requires JPEG and cannot overwrite the PDF source",
+        ));
+    }
+    let config = rustybara::raster::RenderConfig {
+        dpi,
+        render_annotations: annotations,
+        render_form_data: forms,
+    };
+    let outputs = plan_output_paths(&input, &output, Some("jpg"), false)?;
+    for (path, base) in input.iter().zip(outputs) {
+        let count = PdfPipeline::open(path)?.page_count();
+        for page in 0..count {
+            let out = if count > 1 {
+                base.with_file_name(format!(
+                    "{}_{}.jpg",
+                    base.file_stem().unwrap_or_default().to_string_lossy(),
+                    page + 1
+                ))
+            } else {
+                base.clone()
+            };
+            renderer.render_jpeg(path, page as u32, &out, &config, quality)?;
+            println!(
+                "{} page {} -> {} (direct CMYK)",
+                path.display(),
+                page + 1,
+                out.display()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
 pub fn run_image(
     input: Vec<PathBuf>,
     output: Option<PathBuf>,
@@ -597,6 +644,8 @@ pub fn run_convert_color_space(
     intent: RenderingIntent,
     from_icc: Option<PathBuf>,
     to_icc: Option<PathBuf>,
+    rgb_only: bool,
+    black_point_compensation: bool,
     overwrite: bool,
 ) -> rustybara::Result<()> {
     let intent_name = intent.as_pipeline_str();
@@ -609,8 +658,19 @@ pub fn run_convert_color_space(
             ));
         }
     };
+    if rgb_only
+        && !raw_profiles.as_ref().is_some_and(|(from, to)| {
+            from.get(16..20) == Some(b"RGB ") && to.get(16..20) == Some(b"CMYK")
+        })
+    {
+        return Err(invalid_input(
+            "--rgb-only requires RGB source and CMYK destination ICC profiles",
+        ));
+    }
     let params = if raw_profiles.is_some() {
-        format!("profiles=files,intent={intent_name}")
+        format!(
+            "profiles=files,intent={intent_name},black_point_compensation={black_point_compensation}"
+        )
     } else {
         format!("from={from_profile},to={to_profile},intent={intent_name}")
     };
@@ -622,7 +682,12 @@ pub fn run_convert_color_space(
         &params,
         |pipeline| {
             if let Some((from, to)) = raw_profiles.as_ref() {
-                pipeline.convert_color_space_raw(from, to, intent_name)
+                pipeline.convert_color_space_raw_with_bpc(
+                    from,
+                    to,
+                    intent_name,
+                    black_point_compensation,
+                )
             } else {
                 pipeline.convert_color_space(from_profile, to_profile, intent_name)
             }
